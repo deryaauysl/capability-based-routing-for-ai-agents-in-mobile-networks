@@ -24,3 +24,5 @@ report/*.zip
 
 # Outdated draft (kept locally only)
 report/report.md
+report/paper/main_nocode.pdf
+report/paper_style_changes.pdf

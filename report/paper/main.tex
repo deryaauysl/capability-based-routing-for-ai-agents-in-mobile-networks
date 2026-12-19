@@ -44,20 +44,19 @@ CSE 476/575 Term Project, Fall 2026}}
 
 % ======================================================================== abstract
 \begin{abstract}
-AI agents usually look for a \emph{capability}, not for a specific host, while the Internet reaches
-hosts by \emph{where} they are. We redesign Network Layer addressing and routing for AI agents:
-each agent is addressed by the embedding vector of its capability description, a request packet
-carries the embedding of the request sentence, and routers forward it hop by hop toward the most
-similar agent using summaries of the vectors reachable through each neighbor. We compare this
-with a central registry plus shortest-path baseline in a simulated mobile network with 3 core
-routers, 9 base stations and 48 moving agents, with and without a 5G NR access-link radio model
-built with Sionna. Over 5 seeds, the proposed method needs $2.56$ instead of $5.83$ hops
-($5.11$ vs $11.66$~ms) at the same success rate in the default setting ($92.20\%$ vs $92.53\%$),
-and it is more robust at high mobility ($80.53\%$ vs $74.40\%$ at 10~m/step). The price is
-large: about $1{,}900$ times more control traffic ($32{,}087$ vs $16.64$~B/step) and, on the
-radio link, about 9 times more resource elements per request ($6{,}470$ vs $719$). Mean summaries
-cut control traffic about 8 times but drop success to $61.47\%$. With the radio model both
-methods lose 2.2--3.4 points of success and the ranking is unchanged.
+AI agents usually look for a capability, such as translating a legal document, rather than for a
+specific host, but the Internet reaches hosts by their location. We propose to address each agent
+by what it can do: a pre-trained language model turns the agent's one-sentence capability
+description into a 384-dimensional embedding vector, which serves as its Network Layer address. A
+request carries the embedding of the request sentence, and routers forward it hop by hop toward the
+agent with the most similar vector. We compare this with a DNS-like baseline (a central registry
+plus shortest-path routing) in a simulated mobile network with 3 core routers, 9 base stations and
+48 moving agents, with and without a 5G NR access-link model built with Sionna. In the default
+setting, the proposed method needs 2.56 instead of 5.83 hops, and therefore less than half the
+delay, at the same success rate (92.20\% vs 92.53\%). When agents move fast, it delivers more
+requests (80.53\% vs 74.40\%). In exchange, it sends about 1,900 times more control traffic and
+uses about 9 times more radio resources per request. The radio model lowers the success rate of
+both methods by 2.2--3.4 points but does not change these conclusions.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -67,19 +66,19 @@ AI agents, semantic routing, sentence embeddings, network layer, mobility, 5G NR
 % ======================================================================== introduction
 \section{Introduction}
 
-The Network Layer was designed to connect \emph{hosts}. An application must know a name for a
+The Network Layer was designed to connect hosts. An application must know a name for a
 service, resolve it to an address through the Domain Name System (DNS)~\cite{rfc1034,rfc1035} and
-send packets to that address; the network itself does not know what the destination \emph{does}.
+send packets to that address. The network itself does not know what the destination does.
 AI agents change the typical request. An agent that needs help knows what it needs (``an English
 version of this Turkish contract''), not which host can provide it. Today this requires an extra
 application-level directory, and every lookup adds a round trip before the request is sent. In a
 mobile network the directory must also be updated after every handover.
 
-We ask: \emph{what if the Network Layer address of an agent were its capability?} Every agent is
-addressed by a normalized sentence-embedding vector of its capability text, a request packet
-carries the embedding of the request sentence instead of a destination address, and routers
-forward greedily toward the most similar vector. Resolution and routing then happen in one pass
-inside the network.
+This paper asks a simple question: what if the Network Layer address of an agent were its
+capability? Every agent is addressed by a sentence-embedding vector of its capability text, a
+request packet carries the embedding of the request sentence instead of a destination address, and
+routers forward the request toward the most similar vector. Finding the right agent and routing to
+it then happen in one pass inside the network.
 
 We compare this \emph{capability-based routing} with a DNS-like baseline (central registry plus
 shortest-path routing) in a discrete-time simulation of a mobile network. Both methods use the same
@@ -104,16 +103,16 @@ time-to-live, which makes repeated lookups cheap but can return stale records wh
 Our baseline is a deliberately simple DNS-like scheme: one central registry without caching.
 
 \textbf{Information-centric networking.} Content-Centric Networking~\cite{jacobson2009} and Named
-Data Networking~\cite{zhang2014} let packets carry the \emph{name of the content} instead of a host
-address; routers forward Interest packets by longest-prefix match on hierarchical names. We follow
-the same idea---route on \emph{what} is wanted---but replace exact names with continuous embedding
-vectors and prefix match with cosine similarity. Two different sentences with the same meaning can
-then reach the same agent, at the cost of approximate matching and larger routing state.
+Data Networking~\cite{zhang2014} let packets carry the name of the content instead of a host
+address, and routers forward Interest packets by longest-prefix match on hierarchical names. We
+follow the same idea of routing on what is wanted, but we replace exact names with embedding vectors
+and prefix match with cosine similarity. Two different sentences with the same meaning can then
+reach the same agent, at the cost of approximate matching and larger routing state.
 
 \textbf{Semantic communication.} Weaver distinguished the technical, semantic and effectiveness
 levels of communication~\cite{shannon1949}. Recent semantic communication systems use deep
 learning to transmit meaning rather than bits, mainly at the physical layer~\cite{xie2021}. We use
-semantics elsewhere: not to encode the payload, but to \emph{address and route} requests.
+meaning in a different place: not to encode the payload, but to address and route requests.
 
 \textbf{Embeddings and radio tools.} We use the pre-trained Sentence-BERT-style~\cite{reimers2019}
 model \texttt{all-MiniLM-L6-v2}, based on MiniLM~\cite{wang2020}, which maps a sentence to a
@@ -127,8 +126,8 @@ TR 38.901~\cite{tr38901} and the system-level link abstraction of Sionna~\cite{s
 
 The network has two tiers (Fig.~\ref{fig:grid}): 3 core routers in a full mesh, and 9 base stations
 (BSs), one per cell of a $3\times3$ grid over $300\times300$~m (cells of $100\times100$~m). Core
-router $i$ serves the BSs of row $i$. The routing graph has these 12 nodes and 12 links; the 48
-agents are \emph{not} graph nodes but are attached to the BS of their current cell. Agents move with
+router $i$ serves the BSs of row $i$. The routing graph has these 12 nodes and 12 links. The 48
+agents are not graph nodes; each one is attached to the BS of its current cell. Agents move with
 the random waypoint model; crossing a cell border is a \emph{handover}.
 
 \begin{figure}[t]
@@ -147,8 +146,14 @@ Routers never see the correct id; it is used only for evaluation.
 
 \subsection{Proposed Method: Capability-Based Routing}
 
-\textbf{Addresses and state.} An agent's address is the normalized embedding of its capability
-text, so cosine similarity is a dot product. Each BS knows the vectors of its local agents. Each
+\textbf{Addresses and similarity.} A sentence-embedding model turns a sentence into a list of 384
+numbers, i.e.\ a vector. Sentences with similar meaning get vectors that point in similar
+directions, so the cosine of the angle between two vectors measures how similar the two sentences
+are: close to 1 for the same task and close to 0 for unrelated tasks. An agent's address is the
+normalized embedding of its capability text, so the cosine similarity of two addresses is simply
+their dot product.
+
+\textbf{Router state.} Each BS knows the vectors of its local agents. Each
 core router keeps, per neighbor (its three BSs and two peers), a \emph{summary} of the vectors
 reachable through it; the score of a neighbor for request vector $q$ is the maximum similarity
 between $q$ and that summary. A \emph{full} summary holds all these vectors; a \emph{mean} summary
@@ -156,19 +161,20 @@ between $q$ and that summary. A \emph{full} summary holds all these vectors; a \
 
 \textbf{Updates.} At start-up and every 10 steps (periodic refresh), every BS sends its summary to
 its core router and every core router sends a summary of its own cells to each peer. On a
-handover, the old and new BS immediately resend their summary to their core router(s); peer core
-routers are \emph{not} told and stay stale until the next refresh. Every vector sent is counted as
-control overhead.
+handover, the old and new BS immediately resend their summary to their core router(s). The peer
+core routers are not informed, so their view stays out of date until the next refresh. Every vector
+sent is counted as control overhead.
 
 \textbf{Forwarding.} (1)~At the ingress BS, if a local agent has similarity $\ge 0.5$
-(\texttt{MATCH\_THRESHOLD}), the request is delivered to the best local agent (0 hops); otherwise it
-goes to the core router. (2)~A core router forwards to the non-visited neighbor with the highest
+(\texttt{MATCH\_THRESHOLD}, the level at which we consider a local match good enough to skip the
+network search), the request is delivered to the best local agent (0 hops); otherwise it goes to
+the core router. (2)~A core router forwards to the non-visited neighbor with the highest
 score. The ingress BS is not marked visited, so the core router can send the request back to it if
 it holds the best (below-threshold) match. (3)~A BS chosen by a core router delivers to its best
 local agent. (4)~A visited list, a TTL of 10 hops and one retry of the second-best neighbor
 prevent loops; the request fails if the TTL is exceeded or no neighbor is left. The threshold is
-applied only at the ingress BS: many correct matches in our dataset have similarity below 0.5, and
-applying it everywhere would make them fail regardless of routing.
+applied only at the ingress BS, because many correct matches in our dataset have a similarity below
+0.5, and applying it everywhere would make them fail regardless of routing.
 
 \subsection{Baseline: Central Registry and Shortest Path}
 
@@ -177,7 +183,8 @@ resolves a request to the most similar capability text, with the same embeddings
 method. A request goes requester BS $\to$ \texttt{core\_0} $\to$ requester BS (round trip, hops
 counted both ways) and then along the shortest path to the registered BS; if the agent has left that
 BS, the request fails. Every agent registers once at start-up (48 messages) and sends one
-registration per handover, which the registry applies 2 steps later.
+registration per handover, which the registry applies 2 steps later. This is the network-layer
+equivalent of a DNS lookup followed by normal IP routing.
 
 \subsection{Overhead in Bytes}
 
@@ -187,8 +194,8 @@ both methods.
 
 \subsection{Access-Link Radio Model}\label{sec:radio}
 
-Optionally, the two wireless links of a request---requester to ingress BS (uplink) and delivering BS
-to agent (downlink)---are modeled as follows; the wired core is unchanged.
+Optionally, we also model the two wireless links of a request: from the requester to its ingress BS
+(uplink) and from the delivering BS to the agent (downlink). The wired core is unchanged.
 \begin{itemize}
 \item \emph{Path loss:} 3GPP TR 38.901 UMi-Street Canyon NLOS~\cite[Table 7.4.1-1]{tr38901},
 \begin{multline*}
@@ -333,13 +340,13 @@ the standard deviation over 5 seeds.}
 
 Table~\ref{tab:exp1} and Fig.~\ref{fig:exp1} show that both methods reach the same success rate
 (the 0.33-point difference is below one standard deviation). The proposed method needs 2.3 times
-fewer hops (2.56 vs 5.83) and therefore less than half the delay (5.11 vs 11.66~ms). The reason is
-structural: the baseline always pays the registry round trip before the request can travel to the
-agent, while the proposed method resolves and routes in one pass, and requests that can be served
-in the ingress cell take 0 hops.
+fewer hops (2.56 vs 5.83) and therefore less than half the delay (5.11 vs 11.66~ms). This
+difference comes from the request flow: the baseline always makes a round trip to the registry
+before the request can travel to the agent, while the proposed method finds the agent and routes to
+it in one pass. Requests that can be served in the ingress cell take 0 hops.
 
-The cost is control overhead: \textbf{32,087 vs 16.64 B/step, about 1,900 times more}. Summaries
-carry full 1,536-byte vectors, every refresh resends the summaries of all 48 agents (to the core
+In exchange, the proposed method sends much more control traffic: 32,087 vs 16.64~B/step, about
+1,900 times more. The reason is that summaries carry full 1,536-byte vectors, every refresh resends the summaries of all 48 agents (to the core
 routers and again between them), and every handover makes two BSs resend their whole summary; the
 baseline sends one 16-byte message per handover.
 
@@ -391,12 +398,39 @@ deviation over 5 seeds.}
 \label{fig:failures}
 \end{figure*}
 
+\begin{table*}[t]
+\centering
+\caption{Experiment 2: failed requests by reason, in \% of all requests (P = proposed,
+B = baseline; Mismatch = embedding mismatch, Stale = stale location, Wrong (ingress) = wrong agent
+delivered at the ingress BS). Wrong agent (core), TTL exceeded and no neighbor were 0.00 in every
+setting of this table.}
+\label{tab:failures}
+\small
+\begin{tabular}{@{}rl|ccc|cccc@{}}
+\toprule
+ & & \multicolumn{3}{c|}{Radio off} & \multicolumn{4}{c}{Radio on} \\
+m/step & & Mismatch & Stale & Wrong (ingress) & Radio loss & Mismatch & Stale & Wrong (ingress) \\
+\midrule
+0 & P & 5.27 & 0.00 & 0.67 & 3.13 & 5.13 & 0.00 & 0.67 \\
+0 & B & 5.33 & 0.00 & 0.00 & 3.13 & 5.20 & 0.00 & 0.00 \\
+1 & P & 5.33 & 1.87 & 0.60 & 3.33 & 5.07 & 1.73 & 0.60 \\
+1 & B & 5.33 & 2.13 & 0.00 & 3.20 & 5.13 & 2.00 & 0.00 \\
+2 & P & 5.20 & 3.40 & 0.47 & 3.53 & 5.13 & 3.33 & 0.47 \\
+2 & B & 5.33 & 4.87 & 0.00 & 3.13 & 5.27 & 4.87 & 0.00 \\
+5 & P & 5.27 & 7.47 & 0.40 & 2.93 & 5.20 & 7.13 & 0.40 \\
+5 & B & 5.33 & 9.67 & 0.00 & 2.53 & 5.27 & 9.47 & 0.00 \\
+10 & P & 4.93 & 14.33 & 0.20 & 3.33 & 4.87 & 13.53 & 0.20 \\
+10 & B & 5.33 & 20.27 & 0.00 & 2.47 & 5.27 & 20.07 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
 Without mobility both methods are close to the 95.14\% upper bound (Table~\ref{tab:exp2},
 Fig.~\ref{fig:exp2}). As speed grows, handovers grow almost linearly and both methods lose success,
-but the baseline loses it faster (reasons in Section~\ref{sec:failures} and
-Fig.~\ref{fig:failures}). Up to 5~m/step the difference is within about one standard
-deviation; at \textbf{10~m/step the proposed method is clearly more robust: 80.53\% vs 74.40\%}
-(6.13 points). With the radio model all values drop by 2.2--3.4 points and the gap at 10~m/step
+but the baseline loses it faster (reasons in Section~\ref{sec:failures},
+Fig.~\ref{fig:failures} and Table~\ref{tab:failures}). Up to 5~m/step the difference is within about one standard
+deviation. At 10~m/step the proposed method delivers 80.53\% of the requests and the baseline
+74.40\%, a difference of 6.13 points. With the radio model all values drop by 2.2--3.4 points and the gap at 10~m/step
 stays (78.07\% vs 72.20\%, 5.87 points). Hops and delay barely change with speed: 2.53--2.59 hops
 (5.06--5.17~ms) for the proposed method and 5.79--5.84 hops (11.59--11.68~ms) for the baseline
 (radio off).
@@ -451,57 +485,30 @@ mean summaries.}
 \label{fig:exp3}
 \end{figure*}
 
-One averaged vector per neighbor cuts the overhead about \textbf{8 times} (32,087 $\to$
-3,886~B/step; 20.89 $\to$ 2.53 vectors/step) but drops success from \textbf{92.20\% to 61.47\%}
-(Table~\ref{tab:exp3}, Fig.~\ref{fig:exp3}). An average of unrelated capabilities (e.g.\ a weather,
-a finance and a speech agent in one cell) is close to none of them, so core routers often pick the
-wrong neighbor. Even then the proposed method sends about 230 times more bytes than the baseline.
+Sending one averaged vector per neighbor reduces the overhead about 8 times (32,087 $\to$
+3,886~B/step; 20.89 $\to$ 2.53 vectors/step), but the success rate drops from 92.20\% to 61.47\%
+(Table~\ref{tab:exp3}, Fig.~\ref{fig:exp3}). The reason is that the average of unrelated
+capabilities (e.g.\ a weather, a finance and a speech agent in one cell) is not similar to any of
+them, so core routers often pick the wrong neighbor. Even then the proposed method sends about 230 times more bytes than the baseline.
 
 \subsection{Failure Analysis}\label{sec:failures}
-
-\begin{table*}[t]
-\centering
-\caption{Experiment 2: failed requests by reason, in \% of all requests (P = proposed,
-B = baseline; Mismatch = embedding mismatch, Stale = stale location, Wrong (ingress) = wrong agent
-delivered at the ingress BS). Wrong agent (core), TTL exceeded and no neighbor were 0.00 in every
-setting of this table.}
-\label{tab:failures}
-\small
-\begin{tabular}{@{}rl|ccc|cccc@{}}
-\toprule
- & & \multicolumn{3}{c|}{Radio off} & \multicolumn{4}{c}{Radio on} \\
-m/step & & Mismatch & Stale & Wrong (ingress) & Radio loss & Mismatch & Stale & Wrong (ingress) \\
-\midrule
-0 & P & 5.27 & 0.00 & 0.67 & 3.13 & 5.13 & 0.00 & 0.67 \\
-0 & B & 5.33 & 0.00 & 0.00 & 3.13 & 5.20 & 0.00 & 0.00 \\
-1 & P & 5.33 & 1.87 & 0.60 & 3.33 & 5.07 & 1.73 & 0.60 \\
-1 & B & 5.33 & 2.13 & 0.00 & 3.20 & 5.13 & 2.00 & 0.00 \\
-2 & P & 5.20 & 3.40 & 0.47 & 3.53 & 5.13 & 3.33 & 0.47 \\
-2 & B & 5.33 & 4.87 & 0.00 & 3.13 & 5.27 & 4.87 & 0.00 \\
-5 & P & 5.27 & 7.47 & 0.40 & 2.93 & 5.20 & 7.13 & 0.40 \\
-5 & B & 5.33 & 9.67 & 0.00 & 2.53 & 5.27 & 9.47 & 0.00 \\
-10 & P & 4.93 & 14.33 & 0.20 & 3.33 & 4.87 & 13.53 & 0.20 \\
-10 & B & 5.33 & 20.27 & 0.00 & 2.47 & 5.27 & 20.07 & 0.00 \\
-\bottomrule
-\end{tabular}
-\end{table*}
 
 \textbf{Embedding mismatch} is about 5\% for both methods at every speed (Table~\ref{tab:failures},
 Fig.~\ref{fig:failures}). It is the limit of the embedding model on our data and the same for both
 methods by design.
 
 \textbf{Stale location} grows with mobility and explains almost the whole difference between the
-methods (14.33\% vs 20.27\% at 10~m/step). In the baseline \emph{every} handover makes the registry
+methods (14.33\% vs 20.27\% at 10~m/step). In the baseline, every handover makes the registry
 wrong for 2 steps. In the proposed method a handover inside one core router's area is repaired
 immediately; only a move across core areas leaves the peer core routers stale, and only until the
 next refresh. Such a request can still succeed if it enters the network in the agent's new area.
 
 \textbf{Wrong agent} failures occur only with the proposed method. With full summaries they are
-rare (0.20--0.67\%) and all are \emph{early deliveries at the ingress BS}: a wrong local agent
-scores $\ge 0.5$, so the request is not sent into the network where the correct agent is. This is
-the price of the 0-hop shortcut. Core routing never chose a wrong agent with full summaries; with
-mean summaries, \emph{wrong agent (core)} jumps to 32.33\% of requests (ingress stays at 0.60\%),
-which is the success loss of Experiment~3.
+rare (0.20--0.67\%), and all of them are early deliveries at the ingress BS: a wrong local agent
+scores $\ge 0.5$, so the request is not sent into the network, where the correct agent is. This is
+the cost of the 0-hop shortcut. With full summaries the core routers never chose a wrong agent.
+With mean summaries, wrong-agent failures in the core rise to 32.33\% of requests (ingress stays at
+0.60\%), which explains the success loss in Experiment~3.
 
 \textbf{Radio loss} is 2.5--3.5\% of requests. Because it is checked first, the other reasons
 shrink slightly when the radio is on. It is equal for both methods at speed 0 (3.13\%) but falls with
@@ -516,19 +523,18 @@ is 3 hops.
 % ======================================================================== discussion
 \section{Discussion and Limitations}\label{sec:discussion}
 
-\textbf{Main message.} Capability-based routing merges resolution and routing. In our simulation
-this gives fewer hops and less than half the delay at the same success rate, and more robustness
-under fast mobility, because most handovers are repaired locally instead of through a central
-registry. The ranking holds with and without the radio model. The cost is clear and large:
-\textbf{about 1,900 times more control traffic} in the default setting, still 839 times more at
-10~m/step, and mean summaries that reduce it 8 times lose a third of the successful requests. The
-network itself must know every capability.
+\textbf{Summary of results.} Capability-based routing combines finding the agent and routing to it.
+In our simulation this gives fewer hops and less than half the delay at the same success rate. It
+also gives a higher success rate when agents move fast, because most handovers are repaired locally
+instead of through a central registry. These results hold with and without the radio model. The
+main cost is control traffic: about 1,900 times more than the baseline in the default setting and
+still 839 times more at 10~m/step. Mean summaries reduce it 8 times but lose a third of the
+successful requests. In addition, the network itself must know every capability.
 
 \textbf{Radio resources.} Each proposed request also carries $q$ on both access links. At MCS~14 one
-transmission needs \textbf{6,470 REs instead of 719 (about 9 times more)}, i.e.\ 96.1\% instead of
-10.7\% of the 6,732 data REs of a 20~MHz slot. Both fit in one slot, so in our model this is a
-\emph{capacity} cost, not a delay cost: a slot that carries one proposed request could carry about
-nine baseline requests.
+transmission needs 6,470 REs instead of 719 (about 9 times more), i.e.\ 96.1\% instead of 10.7\% of
+the 6,732 data REs of a 20~MHz slot. Both fit in one slot, so in our model this is a capacity cost,
+not a delay cost: a slot that carries one proposed request could carry about nine baseline requests.
 
 \textbf{Limitations.}
 \begin{itemize}
@@ -557,7 +563,7 @@ We addressed AI agents at the Network Layer by the embedding of their capability
 requests hop by hop toward the most similar agent. In a simulated mobile network with 48 moving
 agents, the proposed method needed 2.56 instead of 5.83 hops (5.11 vs 11.66~ms) at the same success
 rate, and it was more robust at 10~m/step (80.53\% vs 74.40\%; 78.07\% vs 72.20\% with the radio
-model). The main drawbacks are about 1,900 times more control bytes and about 9 times more radio
+model). The main drawbacks are about 1,900 times more control traffic and about 9 times more radio
 resources per request. Future work: \emph{delta summary updates} (send only the vector that changed
 on a handover) and \emph{clustered summaries} (a few centroids per neighbor) as a middle ground
 between full and mean summaries.
