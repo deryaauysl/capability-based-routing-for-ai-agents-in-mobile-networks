@@ -368,9 +368,17 @@ deviation over 5 seeds.}
 \label{fig:exp2}
 \end{figure}
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{exp2_failures.png}
+\caption{Experiment 2 (radio off): failures by reason at each speed (P = proposed, B = baseline).}
+\label{fig:failures}
+\end{figure*}
+
 Without mobility both methods are close to the 95.14\% upper bound (Table~\ref{tab:exp2},
 Fig.~\ref{fig:exp2}). As speed grows, handovers grow almost linearly and both methods lose success,
-but the baseline loses it faster. Up to 5~m/step the difference is within about one standard
+but the baseline loses it faster (reasons in Section~\ref{sec:failures} and
+Fig.~\ref{fig:failures}). Up to 5~m/step the difference is within about one standard
 deviation; at \textbf{10~m/step the proposed method is clearly more robust: 80.53\% vs 74.40\%}
 (6.13 points). With the radio model all values drop by 2.2--3.4 points and the gap at 10~m/step
 stays (78.07\% vs 72.20\%, 5.87 points). Hops and delay barely change with speed: 2.53--2.59 hops
@@ -461,13 +469,6 @@ m/step & & Mismatch & Stale & Wrong (ingress) & Radio loss & Mismatch & Stale & 
 \bottomrule
 \end{tabular}
 \end{table*}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.62\textwidth]{exp2_failures.png}
-\caption{Experiment 2 (radio off): failures by reason at each speed (P = proposed, B = baseline).}
-\label{fig:failures}
-\end{figure*}
 
 \textbf{Embedding mismatch} is about 5\% for both methods at every speed (Table~\ref{tab:failures},
 Fig.~\ref{fig:failures}). It is the limit of the embedding model on our data and the same for both
