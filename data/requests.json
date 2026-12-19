@@ -1,0 +1,193 @@
+[
+  {"text": "I need an English version of this Turkish contract.", "target": "cap_01"},
+  {"text": "Can you render this court ruling from Turkish so English-speaking lawyers can read it?", "target": "cap_01"},
+  {"text": "Convert my Turkish lease agreement to English.", "target": "cap_01"},
+
+  {"text": "Put this English hospital discharge summary into German.", "target": "cap_02"},
+  {"text": "My doctor in Munich needs to read my English diagnosis report in his language.", "target": "cap_02"},
+  {"text": "Translate patient records from English to German.", "target": "cap_02"},
+
+  {"text": "Help me text my friend in Tokyo, I only speak English.", "target": "cap_03"},
+  {"text": "What does this Japanese message from my coworker mean in English?", "target": "cap_03"},
+  {"text": "Turn my English chat replies into Japanese.", "target": "cap_03"},
+
+  {"text": "Localize our mobile app's buttons and menus for Arabic users.", "target": "cap_04"},
+  {"text": "We need the settings screen labels in Arabic.", "target": "cap_04"},
+  {"text": "Convert the interface text of our program to Arabic.", "target": "cap_04"},
+
+  {"text": "Render my English research article in Mandarin.", "target": "cap_05"},
+  {"text": "A journal in Beijing wants my English thesis in their language.", "target": "cap_05"},
+  {"text": "Convert this scientific paper from English to Chinese.", "target": "cap_05"},
+
+  {"text": "What are these dishes on the menu at this place in Rome?", "target": "cap_06"},
+  {"text": "I'm a tourist and can't read the food list at this restaurant.", "target": "cap_06"},
+  {"text": "Tell me what the items on this foreign menu are.", "target": "cap_06"},
+
+  {"text": "How many people are in this photo?", "target": "cap_07"},
+  {"text": "Count the vehicles visible in this street picture.", "target": "cap_07"},
+  {"text": "Find and label all the objects in my picture.", "target": "cap_07"},
+
+  {"text": "Are these two pictures of the same person?", "target": "cap_08"},
+  {"text": "Verify my identity by matching my selfie to my passport photo.", "target": "cap_08"},
+  {"text": "Recognize who is in this portrait.", "target": "cap_08"},
+
+  {"text": "Read the registration number off this car in the camera footage.", "target": "cap_09"},
+  {"text": "What's the plate on the vehicle that ran the red light?", "target": "cap_09"},
+  {"text": "Get the car number from this traffic photo.", "target": "cap_09"},
+
+  {"text": "What kind of plant is this in my garden photo?", "target": "cap_10"},
+  {"text": "My tomato leaves have brown spots, what disease is it?", "target": "cap_10"},
+  {"text": "Identify the tree species from this picture.", "target": "cap_10"},
+
+  {"text": "Cut out the shoe from this picture and make the backdrop white.", "target": "cap_11"},
+  {"text": "Erase everything behind the item in my shop photo.", "target": "cap_11"},
+  {"text": "Make the background of this product image transparent.", "target": "cap_11"},
+
+  {"text": "Write a sentence explaining what is happening in this picture.", "target": "cap_12"},
+  {"text": "Describe this image in words for a blind user.", "target": "cap_12"},
+  {"text": "Give me a caption for my photo.", "target": "cap_12"},
+
+  {"text": "Will it rain in Ankara this afternoon?", "target": "cap_13"},
+  {"text": "What temperature should I expect in Paris at 6 pm?", "target": "cap_13"},
+  {"text": "Give me the hour-by-hour forecast for tomorrow in Berlin.", "target": "cap_13"},
+
+  {"text": "Is there a hurricane alert for our coastal area?", "target": "cap_14"},
+  {"text": "Warn me if heavy rain might flood my neighborhood.", "target": "cap_14"},
+  {"text": "Are there any extreme thunderstorm warnings today?", "target": "cap_14"},
+
+  {"text": "How polluted is the air in Istanbul right now?", "target": "cap_15"},
+  {"text": "Is it safe to go jogging given today's smog levels?", "target": "cap_15"},
+  {"text": "What's the current PM2.5 reading in my city?", "target": "cap_15"},
+
+  {"text": "How high are the waves offshore for my boat trip?", "target": "cap_16"},
+  {"text": "Is the sea calm enough for sailing tomorrow?", "target": "cap_16"},
+  {"text": "Give me the marine wind forecast for the harbor.", "target": "cap_16"},
+
+  {"text": "What was the average July temperature in Madrid over the last 30 years?", "target": "cap_17"},
+  {"text": "Show historical rainfall records for London.", "target": "cap_17"},
+  {"text": "How has the climate in this region changed since 1980?", "target": "cap_17"},
+
+  {"text": "Will the sun be strong enough to need sunscreen today?", "target": "cap_18"},
+  {"text": "How much pollen is in the air for hay fever sufferers?", "target": "cap_18"},
+  {"text": "Is today a bad day for my allergies?", "target": "cap_18"},
+
+  {"text": "How many euros do I get for 500 dollars?", "target": "cap_19"},
+  {"text": "Convert 1000 Turkish lira to British pounds.", "target": "cap_19"},
+  {"text": "What is today's USD to JPY rate?", "target": "cap_19"},
+
+  {"text": "What is Apple's share price right now?", "target": "cap_20"},
+  {"text": "Give me the latest quote for Tesla stock.", "target": "cap_20"},
+  {"text": "How is the NASDAQ index trading at the moment?", "target": "cap_20"},
+
+  {"text": "Is this suspicious payment on my card a scam?", "target": "cap_21"},
+  {"text": "Flag unusual charges on our customers' credit cards.", "target": "cap_21"},
+  {"text": "Check whether this purchase looks like fraud.", "target": "cap_21"},
+
+  {"text": "How much will I pay each month on a 200k house loan over 30 years?", "target": "cap_22"},
+  {"text": "Compute the installment for a car loan at 5% interest.", "target": "cap_22"},
+  {"text": "What's my monthly mortgage cost?", "target": "cap_22"},
+
+  {"text": "Sort my spending into groceries, rent and entertainment.", "target": "cap_23"},
+  {"text": "Help me plan how much I can spend each month.", "target": "cap_23"},
+  {"text": "Where is my money going? Group my purchases by type.", "target": "cap_23"},
+
+  {"text": "How much tax will I owe on a 60,000 salary?", "target": "cap_24"},
+  {"text": "Estimate my annual income tax bill.", "target": "cap_24"},
+  {"text": "Calculate how much the government takes from my paycheck.", "target": "cap_24"},
+
+  {"text": "I have a fever and a sore throat, what could it be?", "target": "cap_25"},
+  {"text": "What illness might cause headaches and dizziness?", "target": "cap_25"},
+  {"text": "Tell me possible conditions for my stomach pain and nausea.", "target": "cap_25"},
+
+  {"text": "Is it safe to take ibuprofen together with my blood thinner?", "target": "cap_26"},
+  {"text": "Can I combine these two prescriptions?", "target": "cap_26"},
+  {"text": "Check if my pills react badly with each other.", "target": "cap_26"},
+
+  {"text": "Does this lung scan show pneumonia?", "target": "cap_27"},
+  {"text": "Look at this chest radiograph for infection.", "target": "cap_27"},
+  {"text": "Analyze my X-ray image of the chest.", "target": "cap_27"},
+
+  {"text": "Book me a visit with a dermatologist next week.", "target": "cap_28"},
+  {"text": "Find a free slot with my family doctor.", "target": "cap_28"},
+  {"text": "Arrange a clinic appointment for Monday.", "target": "cap_28"},
+
+  {"text": "Monitor my pulse from my smartwatch.", "target": "cap_29"},
+  {"text": "Keep track of my blood pressure measurements.", "target": "cap_29"},
+  {"text": "Alert me if my fitness band shows an abnormal heartbeat.", "target": "cap_29"},
+
+  {"text": "Make me a meal plan to lose weight.", "target": "cap_30"},
+  {"text": "What should I eat to manage my diabetes?", "target": "cap_30"},
+  {"text": "Create a weekly menu with enough protein.", "target": "cap_30"},
+
+  {"text": "What's the quickest way to drive from the airport to my hotel?", "target": "cap_31"},
+  {"text": "Give me car directions to Ankara from Istanbul.", "target": "cap_31"},
+  {"text": "Find the shortest road route to the stadium.", "target": "cap_31"},
+
+  {"text": "Which bus and metro should I take to get to the university?", "target": "cap_32"},
+  {"text": "Plan my trip across town using public transit.", "target": "cap_32"},
+  {"text": "When is the next train connection to the city center?", "target": "cap_32"},
+
+  {"text": "Where can I leave my car near the concert hall?", "target": "cap_33"},
+  {"text": "Find a free parking space close to my office.", "target": "cap_33"},
+  {"text": "Are there open parking garages downtown?", "target": "cap_33"},
+
+  {"text": "How do I get to gate B12 inside the airport?", "target": "cap_34"},
+  {"text": "Guide me on foot to the food court in this shopping mall.", "target": "cap_34"},
+  {"text": "Help me find the room I need inside this big hospital building.", "target": "cap_34"},
+
+  {"text": "Is there a traffic jam on the highway right now?", "target": "cap_35"},
+  {"text": "How long will the motorway trip take with current traffic?", "target": "cap_35"},
+  {"text": "Check congestion on the ring road.", "target": "cap_35"},
+
+  {"text": "Suggest a bike-friendly path to work.", "target": "cap_36"},
+  {"text": "What's a safe route for cycling through downtown?", "target": "cap_36"},
+  {"text": "Plan a bicycle ride that avoids busy roads.", "target": "cap_36"},
+
+  {"text": "Write down what is said in this English voice recording.", "target": "cap_37"},
+  {"text": "Turn my meeting audio into a text transcript.", "target": "cap_37"},
+  {"text": "Convert this podcast episode into text.", "target": "cap_37"},
+
+  {"text": "Read this article out loud to me.", "target": "cap_38"},
+  {"text": "Generate a voice audio file from my written script.", "target": "cap_38"},
+  {"text": "Make the computer speak this paragraph.", "target": "cap_38"},
+
+  {"text": "Who talks when in this recorded interview?", "target": "cap_39"},
+  {"text": "Separate the different speakers in my meeting recording.", "target": "cap_39"},
+  {"text": "Label each person's voice in this conversation audio.", "target": "cap_39"},
+
+  {"text": "Does the caller sound angry or happy?", "target": "cap_40"},
+  {"text": "Detect the mood from this voice message.", "target": "cap_40"},
+  {"text": "Analyze the feelings in the customer's tone of voice.", "target": "cap_40"},
+
+  {"text": "Turn on the living room lights when I say so.", "target": "cap_41"},
+  {"text": "Understand my spoken orders to control the thermostat.", "target": "cap_41"},
+  {"text": "Let me control my home appliances by talking.", "target": "cap_41"},
+
+  {"text": "What language is being spoken in this audio clip?", "target": "cap_42"},
+  {"text": "Figure out whether this recording is in French or Italian.", "target": "cap_42"},
+  {"text": "Detect the spoken language of this voice note.", "target": "cap_42"},
+
+  {"text": "Give me the main points of this 50-page report.", "target": "cap_43"},
+  {"text": "Shorten this long article into a brief overview.", "target": "cap_43"},
+  {"text": "I don't have time to read all of this, give me the gist.", "target": "cap_43"},
+
+  {"text": "Get the text out of this scanned page.", "target": "cap_44"},
+  {"text": "Make my photographed paper document searchable.", "target": "cap_44"},
+  {"text": "Recognize the printed characters in this scan.", "target": "cap_44"},
+
+  {"text": "Pull the total amount and date from this receipt.", "target": "cap_45"},
+  {"text": "Read the vendor name and price from my invoice.", "target": "cap_45"},
+  {"text": "Extract billing details from these supplier bills.", "target": "cap_45"},
+
+  {"text": "Turn this PDF into a file I can edit in Word.", "target": "cap_46"},
+  {"text": "I need to modify a PDF, convert it to docx.", "target": "cap_46"},
+  {"text": "Change the format of my PDF to an editable document.", "target": "cap_46"},
+
+  {"text": "Fix the typos in my essay.", "target": "cap_47"},
+  {"text": "Proofread my email for grammar mistakes.", "target": "cap_47"},
+  {"text": "Correct the spelling in this paragraph.", "target": "cap_47"},
+
+  {"text": "What changed between these two versions of the agreement?", "target": "cap_48"},
+  {"text": "Highlight the differences in the revised contract.", "target": "cap_48"},
+  {"text": "Compare the old and new drafts of this legal document.", "target": "cap_48"}
+]

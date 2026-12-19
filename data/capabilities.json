@@ -1,0 +1,57 @@
+[
+  {"id": "cap_01", "category": "translation", "text": "Translates Turkish legal documents into English."},
+  {"id": "cap_02", "category": "translation", "text": "Translates English medical reports into German."},
+  {"id": "cap_03", "category": "translation", "text": "Translates casual chat messages between Japanese and English."},
+  {"id": "cap_04", "category": "translation", "text": "Translates software user interface strings and app menus into Arabic."},
+  {"id": "cap_05", "category": "translation", "text": "Translates English academic research papers into Chinese."},
+  {"id": "cap_06", "category": "translation", "text": "Translates restaurant menus and dish names for tourists."},
+
+  {"id": "cap_07", "category": "vision", "text": "Detects and counts objects such as cars and people in an image."},
+  {"id": "cap_08", "category": "vision", "text": "Recognizes faces and verifies whether two photos show the same person."},
+  {"id": "cap_09", "category": "vision", "text": "Reads license plate numbers from traffic camera images."},
+  {"id": "cap_10", "category": "vision", "text": "Identifies plant species and leaf diseases from photos."},
+  {"id": "cap_11", "category": "vision", "text": "Removes the background from product photos."},
+  {"id": "cap_12", "category": "vision", "text": "Generates short text captions describing the content of an image."},
+
+  {"id": "cap_13", "category": "weather", "text": "Provides hourly weather forecasts for a given city."},
+  {"id": "cap_14", "category": "weather", "text": "Issues severe storm and flood warnings for a region."},
+  {"id": "cap_15", "category": "weather", "text": "Reports current air quality and pollution levels."},
+  {"id": "cap_16", "category": "weather", "text": "Gives sea conditions, wave height and wind forecasts for sailors."},
+  {"id": "cap_17", "category": "weather", "text": "Provides long-term climate statistics and historical temperature data."},
+  {"id": "cap_18", "category": "weather", "text": "Predicts the UV index and pollen levels for allergy sufferers."},
+
+  {"id": "cap_19", "category": "finance", "text": "Converts amounts between currencies using live exchange rates."},
+  {"id": "cap_20", "category": "finance", "text": "Provides real-time stock prices and market quotes."},
+  {"id": "cap_21", "category": "finance", "text": "Detects fraudulent credit card transactions."},
+  {"id": "cap_22", "category": "finance", "text": "Calculates monthly loan and mortgage payments."},
+  {"id": "cap_23", "category": "finance", "text": "Categorizes personal expenses and builds a monthly budget."},
+  {"id": "cap_24", "category": "finance", "text": "Estimates the income tax owed from salary information."},
+
+  {"id": "cap_25", "category": "medical", "text": "Checks symptoms and suggests possible illnesses."},
+  {"id": "cap_26", "category": "medical", "text": "Checks for dangerous interactions between medications."},
+  {"id": "cap_27", "category": "medical", "text": "Analyzes chest X-ray images for signs of pneumonia."},
+  {"id": "cap_28", "category": "medical", "text": "Schedules doctor appointments at clinics."},
+  {"id": "cap_29", "category": "medical", "text": "Tracks heart rate and blood pressure readings from wearable devices."},
+  {"id": "cap_30", "category": "medical", "text": "Creates personalized diet and nutrition plans."},
+
+  {"id": "cap_31", "category": "navigation", "text": "Computes the fastest driving route between two addresses."},
+  {"id": "cap_32", "category": "navigation", "text": "Plans public transport trips using bus and metro schedules."},
+  {"id": "cap_33", "category": "navigation", "text": "Finds available parking spots near a destination."},
+  {"id": "cap_34", "category": "navigation", "text": "Provides walking directions inside large buildings like airports and malls."},
+  {"id": "cap_35", "category": "navigation", "text": "Estimates traffic congestion and travel time on highways."},
+  {"id": "cap_36", "category": "navigation", "text": "Suggests safe cycling routes through the city."},
+
+  {"id": "cap_37", "category": "speech", "text": "Transcribes spoken English audio into text."},
+  {"id": "cap_38", "category": "speech", "text": "Converts written text into natural-sounding speech."},
+  {"id": "cap_39", "category": "speech", "text": "Identifies who is speaking when in a recording with several people."},
+  {"id": "cap_40", "category": "speech", "text": "Detects the emotion in a person's voice."},
+  {"id": "cap_41", "category": "speech", "text": "Recognizes voice commands for smart home devices."},
+  {"id": "cap_42", "category": "speech", "text": "Identifies the language being spoken in an audio clip."},
+
+  {"id": "cap_43", "category": "document", "text": "Summarizes long documents into a few key points."},
+  {"id": "cap_44", "category": "document", "text": "Extracts text from scanned documents using OCR."},
+  {"id": "cap_45", "category": "document", "text": "Extracts totals, dates and vendor names from invoices and receipts."},
+  {"id": "cap_46", "category": "document", "text": "Converts PDF files into editable Word documents."},
+  {"id": "cap_47", "category": "document", "text": "Checks grammar and spelling in written text."},
+  {"id": "cap_48", "category": "document", "text": "Compares two versions of a contract and highlights the differences."}
+]

@@ -1,0 +1,551 @@
+\documentclass[conference]{IEEEtran}
+% CSE 476/575 Fall 2026 term project. Compiles with pdfLaTeX + BibTeX (e.g. on Overleaf).
+% Every number in this paper comes from the CSV files in results/ (copied plots in figures/).
+% Version WITHOUT the source-code appendix; the code is linked to the public GitHub repository.
+
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{xcolor}
+
+\graphicspath{{figures/}}
+
+\newcommand{\pmv}[2]{$#1 \pm #2$}
+
+\begin{document}
+
+\title{Capability-Based Routing for AI Agents\\in Mobile Networks}
+
+\author{\IEEEauthorblockN{Derya Uysal}
+\IEEEauthorblockA{Student ID: 220104004045\\
+{[Department], [University]}\\
+CSE 476/575 Term Project, Fall 2026}}
+
+\maketitle
+
+% ======================================================================== abstract
+\begin{abstract}
+AI agents usually look for a \emph{capability}, not for a specific host, while the Internet reaches
+hosts by \emph{where} they are. We redesign Network Layer addressing and routing for AI agents:
+each agent is addressed by the embedding vector of its capability description, a request packet
+carries the embedding of the request sentence, and routers forward it hop by hop toward the most
+similar agent using summaries of the vectors reachable through each neighbor. We compare this
+with a central registry plus shortest-path baseline in a simulated mobile network with 3 core
+routers, 9 base stations and 48 moving agents, with and without a 5G NR access-link radio model
+built with Sionna. Over 5 seeds, the proposed method needs $2.56$ instead of $5.83$ hops
+($5.11$ vs $11.66$~ms) at the same success rate in the default setting ($92.20\%$ vs $92.53\%$),
+and it is more robust at high mobility ($80.53\%$ vs $74.40\%$ at 10~m/step). The price is
+large: about $1{,}900$ times more control traffic ($32{,}087$ vs $16.64$~B/step) and, on the
+radio link, about 9 times more resource elements per request ($6{,}470$ vs $719$). Mean summaries
+cut control traffic about 8 times but drop success to $61.47\%$. With the radio model both
+methods lose 2.2--3.4 points of success and the ranking is unchanged.
+\end{abstract}
+
+\begin{IEEEkeywords}
+AI agents, semantic routing, sentence embeddings, network layer, mobility, 5G NR, Sionna.
+\end{IEEEkeywords}
+
+% ======================================================================== introduction
+\section{Introduction}
+
+The Network Layer was designed to connect \emph{hosts}. An application must know a name for a
+service, resolve it to an address through the Domain Name System (DNS)~\cite{rfc1034,rfc1035} and
+send packets to that address; the network itself does not know what the destination \emph{does}.
+AI agents change the typical request. An agent that needs help knows what it needs (``an English
+version of this Turkish contract''), not which host can provide it. Today this requires an extra
+application-level directory, and every lookup adds a round trip before the request is sent. In a
+mobile network the directory must also be updated after every handover.
+
+We ask: \emph{what if the Network Layer address of an agent were its capability?} Every agent is
+addressed by a normalized sentence-embedding vector of its capability text, a request packet
+carries the embedding of the request sentence instead of a destination address, and routers
+forward greedily toward the most similar vector. Resolution and routing then happen in one pass
+inside the network.
+
+We compare this \emph{capability-based routing} with a DNS-like baseline (central registry plus
+shortest-path routing) in a discrete-time simulation of a mobile network. Both methods use the same
+embedding model, the same requests, seeds and mobility, so they differ only in how a request
+reaches the agent. Our contributions are:
+\begin{enumerate}
+\item a simple design for capability addressing and similarity-based forwarding with periodic and
+handover-triggered summary updates (Section~\ref{sec:design});
+\item a fair comparison with a registry baseline, with and without a 5G NR access-link model
+based on 3GPP TR 38.901 path loss and Sionna link abstraction (Sections~\ref{sec:impl}--\ref{sec:results});
+\item a failure analysis that separates errors of the embedding model, stale location
+information, routing errors and radio loss (Section~\ref{sec:failures});
+\item an explicit account of the costs: control overhead and radio resources (Section~\ref{sec:discussion}).
+\end{enumerate}
+
+% ======================================================================== related work
+\section{Related Work}
+
+\textbf{DNS.} DNS~\cite{rfc1034,rfc1035} maps names to IP addresses through a hierarchy of name
+servers; every new destination needs a lookup before the first packet. Answers are cached for a
+time-to-live, which makes repeated lookups cheap but can return stale records when a host moves.
+Our baseline is a deliberately simple DNS-like scheme: one central registry without caching.
+
+\textbf{Information-centric networking.} Content-Centric Networking~\cite{jacobson2009} and Named
+Data Networking~\cite{zhang2014} let packets carry the \emph{name of the content} instead of a host
+address; routers forward Interest packets by longest-prefix match on hierarchical names. We follow
+the same idea---route on \emph{what} is wanted---but replace exact names with continuous embedding
+vectors and prefix match with cosine similarity. Two different sentences with the same meaning can
+then reach the same agent, at the cost of approximate matching and larger routing state.
+
+\textbf{Semantic communication.} Weaver distinguished the technical, semantic and effectiveness
+levels of communication~\cite{shannon1949}. Recent semantic communication systems use deep
+learning to transmit meaning rather than bits, mainly at the physical layer~\cite{xie2021}. We use
+semantics elsewhere: not to encode the payload, but to \emph{address and route} requests.
+
+\textbf{Embeddings and radio tools.} We use the pre-trained Sentence-BERT-style~\cite{reimers2019}
+model \texttt{all-MiniLM-L6-v2}, based on MiniLM~\cite{wang2020}, which maps a sentence to a
+384-dimensional vector; no model is trained. For the access link we use the 3GPP channel model
+TR 38.901~\cite{tr38901} and the system-level link abstraction of Sionna~\cite{sionna}.
+
+% ======================================================================== system design
+\section{System Design}\label{sec:design}
+
+\subsection{Network Model}
+
+The network has two tiers (Fig.~\ref{fig:grid}): 3 core routers in a full mesh, and 9 base stations
+(BSs), one per cell of a $3\times3$ grid over $300\times300$~m (cells of $100\times100$~m). Core
+router $i$ serves the BSs of row $i$. The routing graph has these 12 nodes and 12 links; the 48
+agents are \emph{not} graph nodes but are attached to the BS of their current cell. Agents move with
+the random waypoint model; crossing a cell border is a \emph{handover}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{grid_agents.png}
+\caption{Cells, BSs, core routers and agent positions after 100 steps (speed 1~m/step, seed 0).
+Cells are tinted by their core router.}
+\label{fig:grid}
+\end{figure}
+
+\textbf{Delay and requests.} Every link hop costs 2~ms. Only graph links (BS--core, core--core)
+count as hops; handing a request to an agent in its cell is 0 hops, for both methods. At each step
+3 requests are generated: a random sentence from the request set, injected at the BS of a random
+requester position. A request succeeds if it is delivered to the agent with the correct capability.
+Routers never see the correct id; it is used only for evaluation.
+
+\subsection{Proposed Method: Capability-Based Routing}
+
+\textbf{Addresses and state.} An agent's address is the normalized embedding of its capability
+text, so cosine similarity is a dot product. Each BS knows the vectors of its local agents. Each
+core router keeps, per neighbor (its three BSs and two peers), a \emph{summary} of the vectors
+reachable through it; the score of a neighbor for request vector $q$ is the maximum similarity
+between $q$ and that summary. A \emph{full} summary holds all these vectors; a \emph{mean} summary
+(Experiment~3 only) holds one normalized average vector.
+
+\textbf{Updates.} At start-up and every 10 steps (periodic refresh), every BS sends its summary to
+its core router and every core router sends a summary of its own cells to each peer. On a
+handover, the old and new BS immediately resend their summary to their core router(s); peer core
+routers are \emph{not} told and stay stale until the next refresh. Every vector sent is counted as
+control overhead.
+
+\textbf{Forwarding.} (1)~At the ingress BS, if a local agent has similarity $\ge 0.5$
+(\texttt{MATCH\_THRESHOLD}), the request is delivered to the best local agent (0 hops); otherwise it
+goes to the core router. (2)~A core router forwards to the non-visited neighbor with the highest
+score. The ingress BS is not marked visited, so the core router can send the request back to it if
+it holds the best (below-threshold) match. (3)~A BS chosen by a core router delivers to its best
+local agent. (4)~A visited list, a TTL of 10 hops and one retry of the second-best neighbor
+prevent loops; the request fails if the TTL is exceeded or no neighbor is left. The threshold is
+applied only at the ingress BS: many correct matches in our dataset have similarity below 0.5, and
+applying it everywhere would make them fail regardless of routing.
+
+\subsection{Baseline: Central Registry and Shortest Path}
+
+A registry at \texttt{core\_0} maps each capability to the BS where its agent is registered and
+resolves a request to the most similar capability text, with the same embeddings as the proposed
+method. A request goes requester BS $\to$ \texttt{core\_0} $\to$ requester BS (round trip, hops
+counted both ways) and then along the shortest path to the registered BS; if the agent has left that
+BS, the request fails. Every agent registers once at start-up (48 messages) and sends one
+registration per handover, which the registry applies 2 steps later.
+
+\subsection{Overhead in Bytes}
+
+To compare vectors with registrations, overhead is also reported in bytes per step: one vector is
+$384\times4 = 1{,}536$~B (float32) and one registration is 16~B. Initial setup is counted once for
+both methods.
+
+\subsection{Access-Link Radio Model}\label{sec:radio}
+
+Optionally, the two wireless links of a request---requester to ingress BS (uplink) and delivering BS
+to agent (downlink)---are modeled as follows; the wired core is unchanged.
+\begin{itemize}
+\item \emph{Path loss:} 3GPP TR 38.901 UMi-Street Canyon NLOS~\cite[Table 7.4.1-1]{tr38901},
+\begin{multline*}
+\mathrm{PL} = \max\bigl(\mathrm{PL}_{\mathrm{LOS}},\; 35.3\log_{10} d_{3D} + 22.4 \\
++ 21.3\log_{10} f_c - 0.3(h_{UT}-1.5)\bigr)
+\end{multline*}
+with $f_c = 3.5$~GHz, $h_{BS} = 10$~m, $h_{UT} = 1.5$~m and $d_{2D} \ge 10$~m.
+\item \emph{Shadow fading:} log-normal with $\sigma = 7.82$~dB~\cite{tr38901}, one value per link
+and request, kept for all retransmissions of that request; no spatial correlation.
+\item \emph{SNR:} 23~dBm transmit power in both directions, 20~MHz, noise $-174$~dBm/Hz $+$
+$10\log_{10}B$ $+$ 9~dB noise figure. The SNR at a cell corner (70.7~m) is 15.6~dB.
+\item \emph{Block error rate:} an SNR$\to$transport-block error rate (TBLER) table, built once
+offline with Sionna 2.2.0 \texttt{PHYAbstraction}~\cite{sionna} (pre-computed 5G NR LDPC tables,
+AWGN-equivalent). Each request is one transport block of 200~B (baseline) or
+$200 + 1{,}536 = 1{,}736$~B (proposed, which also carries $q$); its allocation is the smallest
+number of resource elements (REs) whose NR transport block holds the packet.
+\item \emph{MCS:} one fixed MCS for both methods, chosen by a fading-margin rule: the highest MCS
+(NR table~1) whose TBLER for the larger packet is $\le 10\%$ at the cell-corner SNR minus one
+$\sigma$ (7.8~dB). This gives MCS~14 (16-QAM, rate 0.540). The TBLER is 0.5 at about 6~dB for both
+packet sizes (Fig.~\ref{fig:bler}).
+\item \emph{Retransmissions:} each transmission fails with probability TBLER; up to 3
+retransmissions, each adding 2~ms. After 4 failed attempts the request fails with reason
+\emph{radio loss}. All random draws come from a seeded stream shared by both methods.
+\end{itemize}
+A 20~MHz carrier at 30~kHz subcarrier spacing has 51 resource blocks~\cite[Table 5.3.2-1]{ts38101};
+with 11 data symbols per slot (our assumption: 14 minus 2 control and 1 reference symbol) a slot
+holds $6{,}732$ data REs. We only use this to check whether a request fits in one slot; airtime and
+scheduling are not modeled.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{radio_bler.png}
+\caption{Sionna TBLER vs SNR for both request sizes at MCS 14, with the design SNR (cell corner
+minus one shadow-fading $\sigma$) and the cell-corner SNR.}
+\label{fig:bler}
+\end{figure}
+
+% ======================================================================== implementation
+\section{Implementation}\label{sec:impl}
+
+The simulation is written in Python with \texttt{networkx}, \texttt{numpy},
+\texttt{sentence-transformers}, \texttt{matplotlib} and \texttt{pandas}; no real networking is
+involved. All parameters are in \texttt{config.py} (Table~\ref{tab:params}) and were fixed before
+the experiments, not tuned for either method. Sionna is used only by an offline script that writes
+the TBLER table; the simulation reads the table and never imports Sionna. The source code, dataset and results
+are available at \url{https://github.com/deryaauysl/capability-based-routing-for-ai-agents-in-mobile-networks}.
+
+\textbf{Dataset.} We wrote 48 capability descriptions in 8 categories (translation, vision,
+weather, finance, medical, navigation, speech, document processing) and 3 paraphrased requests per
+capability (144 in total), e.g.\ ``Translates Turkish legal documents into English'' and ``I need an
+English version of this Turkish contract''. As an upper bound for any router, the most similar
+capability over all agents (no network) is correct for 137 of 144 requests ($95.14\%$).
+
+\textbf{Simulation loop.} Each run has 100 steps. Per step, agents move and report handovers,
+a periodic refresh runs if due, and 3 requests are routed. Mobility, requests and radio draws use
+separate random streams derived from the seed, so both methods see exactly the same movements,
+requests and radio randomness. Each setting runs with seeds 0--4 (300 requests per run).
+
+\begin{table}[t]
+\centering
+\caption{Simulation parameters (\texttt{config.py})}
+\label{tab:params}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Parameter & Value \\
+\midrule
+Core routers / BSs / agents & 3 / 9 / 48 \\
+Area / cell size & 300~m / 100~m (square) \\
+Steps per run / requests per step & 100 / 3 \\
+Default agent speed & 1~m/step \\
+Hop delay & 2~ms \\
+Summary period & 10 steps \\
+Match threshold / TTL & 0.5 / 10 hops \\
+Registry update delay & 2 steps \\
+Vector / registration size & 1,536~B / 16~B \\
+Seeds & 0, 1, 2, 3, 4 \\
+\midrule
+Carrier / bandwidth & 3.5~GHz / 20~MHz \\
+Tx power / noise figure & 23~dBm / 9~dB \\
+Shadow fading $\sigma$ & 7.82~dB \\
+MCS (NR table 1) & 14 (16-QAM, $R=0.540$) \\
+Request size (base. / prop.) & 200~B / 1,736~B \\
+Max.\ retransmissions / delay & 3 / 2~ms each \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Metrics.} Success rate (\%); average hops and delay (ms) over successful requests (delay =
+hops $\times$ 2~ms + retransmissions $\times$ 2~ms); control overhead per step in bytes and in native
+units (vectors or registry messages). Each failure gets exactly one reason, checked in this order
+for both methods: \emph{radio loss}; \emph{TTL exceeded} / \emph{no neighbor}; \emph{embedding
+mismatch} (the most similar capability over all agents is wrong, so no router can succeed);
+\emph{stale location} (the router's view of the target is out of date: a peer summary older than the
+target's move to another core area, or a registry entry for a BS the agent has left); otherwise
+\emph{wrong agent}, split into \emph{ingress} (delivered at the ingress BS, 0 hops, because a wrong
+local agent scored $\ge 0.5$) and \emph{core} (the core routers chose the wrong BS).
+
+% ======================================================================== results
+\section{Experiments and Results}\label{sec:results}
+
+All values are mean $\pm$ standard deviation over 5 seeds from the CSV files in \texttt{results/}.
+``Radio off'' uses ideal access links; ``radio on'' adds the model of Section~\ref{sec:radio}.
+
+\subsection{Experiment 1: Default Setting}
+
+\begin{table}[t]
+\centering
+\caption{Experiment 1: default setting (1~m/step, full summaries, 56.0 handovers per run)}
+\label{tab:exp1}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+ & Metric & Proposed & Baseline \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{off}}
+ & Success (\%) & \pmv{92.20}{1.20} & \pmv{92.53}{1.09} \\
+ & Hops & \pmv{2.56}{0.04} & \pmv{5.83}{0.11} \\
+ & Delay (ms) & \pmv{5.11}{0.08} & \pmv{11.66}{0.23} \\
+\midrule
+\multirow{3}{*}{\rotatebox{90}{on}}
+ & Success (\%) & \pmv{89.27}{1.85} & \pmv{89.67}{1.85} \\
+ & Hops & \pmv{2.56}{0.03} & \pmv{5.84}{0.11} \\
+ & Delay (ms) & \pmv{5.11}{0.07} & \pmv{11.68}{0.23} \\
+\midrule
+ & Overhead (B/step) & \pmv{32{,}087}{501} & \pmv{16.64}{0.27} \\
+ & Overhead (native) & 20.89 vectors & 1.04 msgs \\
+ & REs per request & 6,470 & 719 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{exp1_default.png}
+\caption{Experiment 1 (radio off): success rate, average hops and average delay. Error bars show
+the standard deviation over 5 seeds.}
+\label{fig:exp1}
+\end{figure*}
+
+Table~\ref{tab:exp1} and Fig.~\ref{fig:exp1} show that both methods reach the same success rate
+(the 0.33-point difference is below one standard deviation). The proposed method needs 2.3 times
+fewer hops (2.56 vs 5.83) and therefore less than half the delay (5.11 vs 11.66~ms). The reason is
+structural: the baseline always pays the registry round trip before the request can travel to the
+agent, while the proposed method resolves and routes in one pass, and requests that can be served
+in the ingress cell take 0 hops.
+
+The cost is control overhead: \textbf{32,087 vs 16.64 B/step, about 1,900 times more}. Summaries
+carry full 1,536-byte vectors, every refresh resends the summaries of all 48 agents (to the core
+routers and again between them), and every handover makes two BSs resend their whole summary; the
+baseline sends one 16-byte message per handover.
+
+With the radio model both methods lose about 3 points of success (to 89.27\% and 89.67\%), mostly
+through radio loss (3.33\% and 3.20\% of requests). Retransmissions are rare
+($\le 0.002$ per successful request), so hops and delay change by at most 0.02~ms.
+
+\subsection{Experiment 2: Agent Speed}
+
+\begin{table}[t]
+\centering
+\caption{Experiment 2: success rate (\%) vs agent speed}
+\label{tab:exp2}
+\small
+\begin{tabular}{@{}rrlcc@{}}
+\toprule
+m/step & HO/run & Method & Radio off & Radio on \\
+\midrule
+\multirow{2}{*}{0} & \multirow{2}{*}{0.0} & Proposed & \pmv{94.07}{0.65} & \pmv{91.07}{1.00} \\
+ & & Baseline & \pmv{94.67}{0.73} & \pmv{91.67}{0.92} \\
+\midrule
+\multirow{2}{*}{1} & \multirow{2}{*}{56.0} & Proposed & \pmv{92.20}{1.20} & \pmv{89.27}{1.85} \\
+ & & Baseline & \pmv{92.53}{1.09} & \pmv{89.67}{1.85} \\
+\midrule
+\multirow{2}{*}{2} & \multirow{2}{*}{110.6} & Proposed & \pmv{90.93}{1.57} & \pmv{87.53}{2.91} \\
+ & & Baseline & \pmv{89.80}{1.50} & \pmv{86.73}{2.13} \\
+\midrule
+\multirow{2}{*}{5} & \multirow{2}{*}{260.8} & Proposed & \pmv{86.87}{2.02} & \pmv{84.33}{1.67} \\
+ & & Baseline & \pmv{85.00}{1.21} & \pmv{82.73}{2.05} \\
+\midrule
+\multirow{2}{*}{10} & \multirow{2}{*}{515.4} & Proposed & \pmv{80.53}{1.59} & \pmv{78.07}{2.12} \\
+ & & Baseline & \pmv{74.40}{2.47} & \pmv{72.20}{1.69} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{exp2_speed.png}
+\caption{Experiment 2 (radio off): success rate vs agent speed; error bars show the standard
+deviation over 5 seeds.}
+\label{fig:exp2}
+\end{figure}
+
+Without mobility both methods are close to the 95.14\% upper bound (Table~\ref{tab:exp2},
+Fig.~\ref{fig:exp2}). As speed grows, handovers grow almost linearly and both methods lose success,
+but the baseline loses it faster. Up to 5~m/step the difference is within about one standard
+deviation; at \textbf{10~m/step the proposed method is clearly more robust: 80.53\% vs 74.40\%}
+(6.13 points). With the radio model all values drop by 2.2--3.4 points and the gap at 10~m/step
+stays (78.07\% vs 72.20\%, 5.87 points). Hops and delay barely change with speed: 2.53--2.59 hops
+(5.06--5.17~ms) for the proposed method and 5.79--5.84 hops (11.59--11.68~ms) for the baseline
+(radio off).
+
+\begin{table}[t]
+\centering
+\caption{Experiment 2: control overhead (B/step) vs speed. The ratio is computed from the means.}
+\label{tab:overhead}
+\small
+\begin{tabular}{@{}rccr@{}}
+\toprule
+m/step & Proposed & Baseline & Ratio \\
+\midrule
+0 & \pmv{22{,}118}{0} & \pmv{7.68}{0.00} & 2,880 \\
+1 & \pmv{32{,}087}{501} & \pmv{16.64}{0.27} & 1,928 \\
+2 & \pmv{42{,}132}{503} & \pmv{25.38}{0.60} & 1,660 \\
+5 & \pmv{59{,}234}{1{,}181} & \pmv{49.41}{0.87} & 1,199 \\
+10 & \pmv{75{,}648}{719} & \pmv{90.14}{1.73} & 839 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Overhead grows with speed for both methods because both react to handovers
+(Table~\ref{tab:overhead}; the radio model does not change it). Even at speed 0 the proposed method
+sends 22,118~B/step for the initial setup and periodic refreshes, while the baseline's 7.68~B/step
+is only its 48 initial registrations spread over 100 steps. The ratio falls at high speed but stays
+between 839 and 2,880.
+
+\subsection{Experiment 3: Full vs Mean Summaries}
+
+\begin{table}[t]
+\centering
+\caption{Experiment 3: proposed method, 1~m/step, radio off}
+\label{tab:exp3}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Summary & Success (\%) & Hops & Overhead (B/step) \\
+\midrule
+Full & \pmv{92.20}{1.20} & \pmv{2.56}{0.04} & \pmv{32{,}087}{501} \\
+Mean & \pmv{61.47}{1.93} & \pmv{2.40}{0.05} & \pmv{3{,}886}{61} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{exp3_summary.png}
+\caption{Experiment 3: success rate (left) and control overhead in kB/step (right) for full and
+mean summaries.}
+\label{fig:exp3}
+\end{figure*}
+
+One averaged vector per neighbor cuts the overhead about \textbf{8 times} (32,087 $\to$
+3,886~B/step; 20.89 $\to$ 2.53 vectors/step) but drops success from \textbf{92.20\% to 61.47\%}
+(Table~\ref{tab:exp3}, Fig.~\ref{fig:exp3}). An average of unrelated capabilities (e.g.\ a weather,
+a finance and a speech agent in one cell) is close to none of them, so core routers often pick the
+wrong neighbor. Even then the proposed method sends about 230 times more bytes than the baseline.
+
+\subsection{Failure Analysis}\label{sec:failures}
+
+\begin{table*}[t]
+\centering
+\caption{Experiment 2: failed requests by reason, in \% of all requests (P = proposed,
+B = baseline; Mismatch = embedding mismatch, Stale = stale location, Wrong (ingress) = wrong agent
+delivered at the ingress BS). Wrong agent (core), TTL exceeded and no neighbor were 0.00 in every
+setting of this table.}
+\label{tab:failures}
+\small
+\begin{tabular}{@{}rl|ccc|cccc@{}}
+\toprule
+ & & \multicolumn{3}{c|}{Radio off} & \multicolumn{4}{c}{Radio on} \\
+m/step & & Mismatch & Stale & Wrong (ingress) & Radio loss & Mismatch & Stale & Wrong (ingress) \\
+\midrule
+0 & P & 5.27 & 0.00 & 0.67 & 3.13 & 5.13 & 0.00 & 0.67 \\
+0 & B & 5.33 & 0.00 & 0.00 & 3.13 & 5.20 & 0.00 & 0.00 \\
+1 & P & 5.33 & 1.87 & 0.60 & 3.33 & 5.07 & 1.73 & 0.60 \\
+1 & B & 5.33 & 2.13 & 0.00 & 3.20 & 5.13 & 2.00 & 0.00 \\
+2 & P & 5.20 & 3.40 & 0.47 & 3.53 & 5.13 & 3.33 & 0.47 \\
+2 & B & 5.33 & 4.87 & 0.00 & 3.13 & 5.27 & 4.87 & 0.00 \\
+5 & P & 5.27 & 7.47 & 0.40 & 2.93 & 5.20 & 7.13 & 0.40 \\
+5 & B & 5.33 & 9.67 & 0.00 & 2.53 & 5.27 & 9.47 & 0.00 \\
+10 & P & 4.93 & 14.33 & 0.20 & 3.33 & 4.87 & 13.53 & 0.20 \\
+10 & B & 5.33 & 20.27 & 0.00 & 2.47 & 5.27 & 20.07 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{exp2_failures.png}
+\caption{Experiment 2 (radio off): failures by reason at each speed (P = proposed, B = baseline).}
+\label{fig:failures}
+\end{figure*}
+
+\textbf{Embedding mismatch} is about 5\% for both methods at every speed (Table~\ref{tab:failures},
+Fig.~\ref{fig:failures}). It is the limit of the embedding model on our data and the same for both
+methods by design.
+
+\textbf{Stale location} grows with mobility and explains almost the whole difference between the
+methods (14.33\% vs 20.27\% at 10~m/step). In the baseline \emph{every} handover makes the registry
+wrong for 2 steps. In the proposed method a handover inside one core router's area is repaired
+immediately; only a move across core areas leaves the peer core routers stale, and only until the
+next refresh. Such a request can still succeed if it enters the network in the agent's new area.
+
+\textbf{Wrong agent} failures occur only with the proposed method. With full summaries they are
+rare (0.20--0.67\%) and all are \emph{early deliveries at the ingress BS}: a wrong local agent
+scores $\ge 0.5$, so the request is not sent into the network where the correct agent is. This is
+the price of the 0-hop shortcut. Core routing never chose a wrong agent with full summaries; with
+mean summaries, \emph{wrong agent (core)} jumps to 32.33\% of requests (ingress stays at 0.60\%),
+which is the success loss of Experiment~3.
+
+\textbf{Radio loss} is 2.5--3.5\% of requests. Because it is checked first, the other reasons
+shrink slightly when the radio is on. It is equal for both methods at speed 0 (3.13\%) but falls with
+speed for the baseline (to 2.47\% at 10~m/step): a baseline request that fails on a stale registry
+entry never reaches the downlink, so it cannot be lost there. A stale proposed request is still
+delivered to some agent and uses the downlink. The two packet sizes have almost identical TBLER
+curves at MCS~14 (Fig.~\ref{fig:bler}), so the larger packet does not cost success here.
+
+\textbf{TTL exceeded} and \textbf{no neighbor} never occurred: the longest path in this topology
+is 3 hops.
+
+% ======================================================================== discussion
+\section{Discussion and Limitations}\label{sec:discussion}
+
+\textbf{Main message.} Capability-based routing merges resolution and routing. In our simulation
+this gives fewer hops and less than half the delay at the same success rate, and more robustness
+under fast mobility, because most handovers are repaired locally instead of through a central
+registry. The ranking holds with and without the radio model. The cost is clear and large:
+\textbf{about 1,900 times more control traffic} in the default setting, still 839 times more at
+10~m/step, and mean summaries that reduce it 8 times lose a third of the successful requests. The
+network itself must know every capability.
+
+\textbf{Radio resources.} Each proposed request also carries $q$ on both access links. At MCS~14 one
+transmission needs \textbf{6,470 REs instead of 719 (about 9 times more)}, i.e.\ 96.1\% instead of
+10.7\% of the 6,732 data REs of a 20~MHz slot. Both fit in one slot, so in our model this is a
+\emph{capacity} cost, not a delay cost: a slot that carries one proposed request could carry about
+nine baseline requests.
+
+\textbf{Limitations.}
+\begin{itemize}
+\item \emph{Radio model.} Shadow fading has no spatial correlation; the Sionna abstraction is
+AWGN-equivalent (no fast fading, no interference); uplink and downlink use the same power; the MCS
+is fixed (no link adaptation); airtime, scheduling and the 11-data-symbol slot are assumptions.
+Sionna's tables returned TBLER 1.0 for MCS 0--2 at 7.8~dB, apparently outside their SNR range;
+this did not affect the chosen MCS.
+\item \emph{Request vector.} The 1,536-B request vector is not counted as control overhead; its
+cost appears only in the radio resources above.
+\item \emph{No caching in the baseline.} Real DNS resolvers cache answers, which would remove the
+registry round trip for repeated requests but would also make stale-location failures more frequent.
+\item \emph{Simple delay model.} Delay is hop-based (plus retransmissions); there are no queues,
+congestion, processing time or registry lookup time. Only the relative difference is meaningful.
+\item \emph{Small hand-written dataset and topology.} 48 capabilities and 144 clean paraphrases
+written by one person; with 3 core routers every path has at most 3 hops, so loops and TTL expiry
+are not really tested.
+\item \emph{Fixed parameters.} The match threshold (0.5), summary period (10 steps) and registry
+delay (2 steps) were not varied; the mobility comparison depends on them.
+\end{itemize}
+
+% ======================================================================== conclusion
+\section{Conclusion}
+
+We addressed AI agents at the Network Layer by the embedding of their capability and routed
+requests hop by hop toward the most similar agent. In a simulated mobile network with 48 moving
+agents, the proposed method needed 2.56 instead of 5.83 hops (5.11 vs 11.66~ms) at the same success
+rate, and it was more robust at 10~m/step (80.53\% vs 74.40\%; 78.07\% vs 72.20\% with the radio
+model). The main drawbacks are about 1,900 times more control bytes and about 9 times more radio
+resources per request. Future work: \emph{delta summary updates} (send only the vector that changed
+on a handover) and \emph{clustered summaries} (a few centroids per neighbor) as a middle ground
+between full and mean summaries.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

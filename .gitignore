@@ -1,0 +1,26 @@
+# Python / environments
+.venv/
+.venv-sionna/
+__pycache__/
+*.pyc
+
+# OS / tools
+.DS_Store
+.claude/
+CLAUDE.md
+
+# Presentation (added later)
+*.pptx
+/*.pdf
+
+# Paper build outputs and upload bundles
+report/paper/main.pdf
+report/*.zip
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+
+# Outdated draft (kept locally only)
+report/report.md
