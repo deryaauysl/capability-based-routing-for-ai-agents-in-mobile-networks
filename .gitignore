@@ -9,8 +9,8 @@ __pycache__/
 .claude/
 CLAUDE.md
 
-# Presentation (added later)
-*.pptx
+# Local presentation drafts (the published copy, without speaker notes, is in presentation/)
+/*.pptx
 /*.pdf
 
 # Paper build outputs and upload bundles
